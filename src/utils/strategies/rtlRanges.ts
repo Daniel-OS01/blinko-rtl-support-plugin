@@ -61,7 +61,7 @@ function inRanges(cp: number, ranges: ReadonlyArray<readonly [number, number]>):
 /** True for a strong RTL code point (bidi R or AL), excluding Arabic numbers. */
 export function isRTLCodePoint(cp: number): boolean {
   if (inRanges(cp, ARABIC_NUMBER_RANGES)) return false;
-  return inRanges(cp, RTL_STRONG_RANGES);
+  return inRanges(cp, RTL_STRONG_RANGES) && /\p{Letter}/u.test(String.fromCodePoint(cp));
 }
 
 /** True for a strong LTR code point. Latin, Greek and Cyrillic letters. */
@@ -104,6 +104,8 @@ export function isNeutralCodePoint(cp: number): boolean {
   if (cp >= 0x7B && cp <= 0x7E) return true;  // { | } ~
   // Arabic numbers and their separators: present in RTL text, but not a signal.
   if (inRanges(cp, ARABIC_NUMBER_RANGES)) return true;
+  // Vowels, cantillation and punctuation inside script blocks are not letters.
+  if (cp >= 0x590 && inRanges(cp, RTL_STRONG_RANGES) && !isRTLCodePoint(cp)) return true;
   // General Punctuation and directional formatting marks.
   if (cp >= 0x2010 && cp <= 0x2027) return true;
   if (cp >= 0x202A && cp <= 0x206F) return true;

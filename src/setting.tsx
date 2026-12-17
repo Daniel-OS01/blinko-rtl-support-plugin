@@ -591,7 +591,7 @@ const DYNAMIC_CSS_PRESETS: DynamicCSSPreset[] = [
   }
 ];
 
-export function RTLSetting(): JSX.Element {
+export function RTLSetting({ ui }: { ui?: UIUXService } = {}): JSX.Element {
   const [settings, setSettings] = useState<RTLSettings>({
     ...DEFAULT_SETTINGS,
     threshold: 0.15, // derived UI field, not stored in DEFAULT_SETTINGS by default
@@ -600,7 +600,7 @@ export function RTLSetting(): JSX.Element {
   const [activeTab, setActiveTab] = useState<'simple' | 'advanced' | 'uiux' | 'aipost' | 'testing'>('simple');
   const [uiuxSettings, setUIUXSettings] = useState<UIUXSettings>({ ...DEFAULT_UIUX_SETTINGS });
   const [uiuxSubTab, setUIUXSubTab] = useState<'typography' | 'navigation' | 'accessibility' | 'layout' | 'analysis'>('typography');
-  const [uiuxService] = useState(() => new UIUXService());
+  const [uiuxService] = useState(() => ui ?? new UIUXService());
 
   // AI Post Processing state
   const [aiPostSettings, setAIPostSettings] = useState<AIPostSettings>({ ...DEFAULT_AI_POST_SETTINGS });
@@ -614,11 +614,13 @@ export function RTLSetting(): JSX.Element {
   const [apiConnTesting, setApiConnTesting] = useState(false);
   const [showApiToken, setShowApiToken] = useState(false);
 
+  const [extrasActive, setExtrasActive] = useState(!!window.blinkoEnhancementsV1?.clients.extras);
   // Sync uiux service settings into local state on mount
   useEffect(() => {
     setUIUXSettings(uiuxService.getSettings());
-    uiuxService.apply();
-    return () => { /* keep service alive across re-renders */ };
+    const syncOwner = () => setExtrasActive(!!window.blinkoEnhancementsV1?.clients.extras);
+    window.addEventListener('blinko-enhancements-owner', syncOwner);
+    return () => window.removeEventListener('blinko-enhancements-owner', syncOwner);
   }, [uiuxService]);
 
   // Sync AI post settings into local state on mount
@@ -1313,9 +1315,9 @@ export function RTLSetting(): JSX.Element {
                   saveSettings({ mobileView: (e.target as HTMLInputElement).checked });
                   window.Blinko.toast.success('Settings saved');
               }}
-              disabled={!settings.enabled}
+              disabled={!settings.enabled || extrasActive}
             />
-            <span>📱 Mobile Optimization View</span>
+            <span>📱 Mobile Optimization View{extrasActive && ' (managed by Blinko Extras)'}</span>
           </label>
           <p style={{ margin: '0 0 0 30px', fontSize: '12px', color: settings.darkMode ? '#aaa' : '#666' }}>
             Applies specific CSS fixes for mobile layouts (e.g. preventing horizontal scroll).
@@ -1874,7 +1876,10 @@ export function RTLSetting(): JSX.Element {
       {/* ══════════════════════════════════════════════════════════════
           UI/UX SETTINGS TAB
          ══════════════════════════════════════════════════════════════ */}
-      {activeTab === 'uiux' && (
+      {extrasActive && (activeTab === 'uiux' || activeTab === 'aipost') && (
+        <p>Blinko Extras controls these options. Your original preferences resume when Extras is disabled.</p>
+      )}
+      {!extrasActive && activeTab === 'uiux' && (
         <div>
           {/* Sub-tab bar */}
           <div role="tablist" aria-label="UI/UX Sub-tabs" style={{ display: 'flex', gap: '4px', marginBottom: '20px', flexWrap: 'wrap' }}>
@@ -2093,8 +2098,8 @@ export function RTLSetting(): JSX.Element {
                   <span>👆 Tap Outside to Close Note</span>
                 </label>
                 <p style={{ margin: '0 0 0 28px', fontSize: '12px', color: settings.darkMode ? '#aaa' : '#666' }}>
-                  Closes the Blinko note editor when tapping outside the editor area — replicating
-                  the behavior already present on the Blinko Article note type.
+                  Tap a note backdrop to dismiss a preview. For active editors, busy notes or
+                  confirmation dialogs, use Blinko’s own save and close controls.
                 </p>
                 <div style={{ margin: '10px 0 0 28px', padding: '8px 12px', borderRadius: '6px', background: settings.darkMode ? '#2c3e50' : '#fff3cd', border: '1px solid #ffc107', fontSize: '12px', color: settings.darkMode ? '#ffd' : '#856404' }}>
                   ⚠️ Uses a capture-phase mousedown listener. Disable if it interferes with other
@@ -2327,7 +2332,7 @@ export function RTLSetting(): JSX.Element {
       {/* ══════════════════════════════════════════════════════════════════
           AI POST PROCESSING TAB
       ══════════════════════════════════════════════════════════════════ */}
-      {activeTab === 'aipost' && (
+      {!extrasActive && activeTab === 'aipost' && (
         <div style={{ display: 'grid', gap: '20px' }}>
 
           {/* Header */}

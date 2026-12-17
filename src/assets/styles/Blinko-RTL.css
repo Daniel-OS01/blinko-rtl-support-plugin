@@ -2878,12 +2878,12 @@ header {
 
 /* === MOBILE VIEW OPTIMIZATIONS === */
 /* Enabled via Settings > Advanced > Mobile Optimization View */
-body.blinko-rtl-mobile-view {
+body.blinko-rtl-mobile-view:not(.blinko-extras-active) {
     overflow-x: hidden !important; /* Prevent horizontal scroll */
 }
 
 /* Adjust margins/padding in mobile view for better RTL experience */
-body.blinko-rtl-mobile-view .markdown-body {
+body.blinko-rtl-mobile-view:not(.blinko-extras-active) .markdown-body {
     padding-left: 10px !important;
     padding-right: 10px !important;
 }

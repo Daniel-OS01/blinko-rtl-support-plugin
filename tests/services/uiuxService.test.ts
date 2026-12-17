@@ -399,7 +399,7 @@ describe('UIUXService — Issue 3A: Re-entry guard prevents dual event', () => {
 describe('UIUXService — Issue 3B: CSS selector regression (tag layout)', () => {
   it('Blinko-UIUX.css no longer contains the over-broad [class*="flex"][class*="col"] compact selector', async () => {
     // Read the CSS file content and verify the offending selector is gone
-    const cssPath = new URL('../../src/assets/styles/Blinko-UIUX.css', import.meta.url).pathname;
+    const cssPath = new URL('../../src/assets/styles/Blinko-UIUX.css', import.meta.url);
     const cssContent = await Bun.file(cssPath).text();
 
     // The removed rule: .blinko-compact-datetime .card-masonry-grid [class*="flex"][class*="col"]
@@ -506,6 +506,18 @@ describe('UIUXService — Phase 3: tapOutsideClosesNote', () => {
     service.destroy();
   });
 
+  it('leaves live editors, unrelated portals and secondary clicks alone', () => {
+    service.updateSettings({ tapOutsideClosesNote: true });
+    const { editor, wrapper, backdrop } = makeHeroUIModal();
+    const dismiss = jest.fn();
+    wrapper.addEventListener('pointerdown', dismiss);
+    document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    backdrop.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 2 }));
+    editor.innerHTML = '<div contenteditable="true">draft</div>';
+    backdrop.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    expect(dismiss).not.toHaveBeenCalled();
+  });
+
   it('clicking outside the editor activates the wrapper via pointerdown', () => {
     service.updateSettings({ tapOutsideClosesNote: true });
 
@@ -563,12 +575,12 @@ describe('UIUXService — Phase 3: tapOutsideClosesNote', () => {
     expect(pointers).toBe(0);
   });
 
-  it('falls back to Escape on document when wrapper and close control are inert', () => {
+  it('does not send Escape while native dismissal is pending', () => {
     service.updateSettings({ tapOutsideClosesNote: true });
 
     const { backdrop, wrapper, modal, closeBtn } = makeHeroUIModal();
     closeBtn.remove();
-    // Wrapper listens but does not dismiss — forces Escape fallback.
+    // The host may still be saving.
     wrapper.addEventListener('pointerdown', () => { /* inert */ });
 
     const escapeSpy = jest.fn();
@@ -576,7 +588,7 @@ describe('UIUXService — Phase 3: tapOutsideClosesNote', () => {
 
     backdrop.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
 
-    expect(escapeSpy.mock.calls.some(c => (c[0] as KeyboardEvent).key === 'Escape')).toBe(true);
+    expect(escapeSpy.mock.calls.some(c => (c[0] as KeyboardEvent).key === 'Escape')).toBe(false);
     void modal;
   });
 });
@@ -1066,9 +1078,7 @@ describe('UIUXService — tap outside closes the detail overlay', () => {
     service.updateSettings({ tapOutsideClosesNote: true });
     overlay.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
 
-    // Edit mode consumes the first Escape to return to preview, so a second
-    // is sent while the overlay is still mounted.
-    expect(keys.filter(k => k === 'Escape').length).toBeGreaterThanOrEqual(1);
+    expect(keys.filter(k => k === 'Escape').length).toBe(1);
   });
 
   it('still closes a HeroUI modal when only that surface is mounted', () => {
@@ -1085,7 +1095,7 @@ describe('UIUXService — tap outside closes the detail overlay', () => {
     expect(pointers).toBe(1);
   });
 
-  it('prefers the detail overlay when both surfaces are mounted', () => {
+  it('leaves stacked dialogs alone', () => {
     const { wrapper } = makeHeroUIModal();
     let modalClosed = 0;
     wrapper.addEventListener('pointerdown', () => { modalClosed++; });
@@ -1098,7 +1108,7 @@ describe('UIUXService — tap outside closes the detail overlay', () => {
     service.updateSettings({ tapOutsideClosesNote: true });
     overlay.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
 
-    expect(overlayClosed).toBeGreaterThanOrEqual(1);
+    expect(overlayClosed).toBe(0);
     expect(modalClosed).toBe(0);
   });
 

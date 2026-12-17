@@ -3,7 +3,7 @@ import {
   countDirectional,
   sampledText,
   RTL_REGEX_CLASS,
-  ARABIC_NUMBER_REGEX_CLASS,
+  isRTLCodePoint,
 } from './rtlRanges';
 
 /**
@@ -34,7 +34,6 @@ export class RegexStrategy implements DetectionStrategy {
   private minRTLChars: number = 3;
   private sampleSize: number = 100;
   private rtlRegex: RegExp | null = null;
-  private arabicNumberRegex = new RegExp(`[${ARABIC_NUMBER_REGEX_CLASS}]`);
 
   constructor(checkHebrew: boolean = true, checkArabic: boolean = true, threshold: number = 0.3, minRTLChars: number = 3) {
     this.checkHebrew = checkHebrew;
@@ -91,7 +90,7 @@ export class RegexStrategy implements DetectionStrategy {
     if (!(this.checkHebrew && this.checkArabic)) {
       this.rtlRegex.lastIndex = 0;
       const matches = sampledText(text, this.sampleSize).match(this.rtlRegex);
-      rtlCount = matches ? matches.filter(ch => !this.arabicNumberRegex.test(ch)).length : 0;
+      rtlCount = matches ? matches.filter(ch => isRTLCodePoint(ch.charCodeAt(0))).length : 0;
     }
 
     if (rtlCount === 0) return false;

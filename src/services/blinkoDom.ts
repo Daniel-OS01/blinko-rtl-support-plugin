@@ -106,11 +106,11 @@ export function findDetailOverlayContent(): HTMLElement | null {
  *
  * The header's back button closes it outright from either mode. That header is
  * only rendered on the wide layout, so the fallback is Escape — which in edit
- * mode steps back to preview rather than closing, hence the second press.
+ * mode may only return to preview. Never bypass a host confirmation.
  */
 export function closeDetailOverlay(): boolean {
   const overlay = document.querySelector<HTMLElement>(DETAIL_OVERLAY_SELECTOR);
-  if (!overlay) return false;
+  if (!overlay || protectedEditor(overlay)) return false;
 
   const backButton = overlay.querySelector<HTMLElement>(
     '.flex.items-center.justify-between button'
@@ -120,14 +120,16 @@ export function closeDetailOverlay(): boolean {
     return true;
   }
 
-  const escape = () =>
-    document.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
-    );
-  escape();
-  // Edit mode consumes the first Escape to return to preview.
-  if (document.querySelector(DETAIL_OVERLAY_SELECTOR)) escape();
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
   return true;
+}
+
+function protectedEditor(surface: HTMLElement): boolean {
+  if (surface.matches('[aria-busy="true"], [data-dirty="true"]')) return true;
+  return !!surface.querySelector('[contenteditable]:not([contenteditable="false"]), textarea, [role="textbox"], [aria-busy="true"], [data-dirty="true"], [role="alertdialog"]')
+    || !!document.querySelector('[role="alertdialog"], [role="menu"], [role="listbox"]')
+    || Array.from(document.querySelectorAll('[role="dialog"]')).some(dialog =>
+      dialog !== surface && !dialog.contains(surface));
 }
 
 /**
@@ -182,63 +184,18 @@ export function findModalContent(): HTMLElement | null {
   const candidates = document.querySelectorAll<HTMLElement>(MODAL_CONTENT_SELECTOR);
   for (const el of Array.from(candidates)) {
     if (el.style.display === 'none' || el.style.visibility === 'hidden') continue;
-    return el;
+    if (el.querySelector('#global-editor')) return el;
   }
   return null;
 }
 
-/**
- * Close the HeroUI note-editor modal.
- *
- * Prefer the wrapper (recording-proven dismiss target), then the circular
- * close control, then Escape on `document`. Every rung uses `activate()` and
- * is verified before falling through — never `return true` while the dialog
- * is still mounted.
- */
+/** Request one native dismissal. A mounted dialog can mean a pending save. */
 export function closeModalEditor(): boolean {
   const content = findModalContent();
-  if (!content) return false;
-
-  const wrapper =
-    content.closest<HTMLElement>(MODAL_WRAPPER_SELECTOR) ??
-    content.parentElement;
-
-  const closeBtn =
-    content.querySelector<HTMLElement>(MODAL_CLOSE_SELECTOR) ??
-    wrapper?.querySelector<HTMLElement>('div.cursor-pointer[class*="rounded-full"]') ??
-    null;
-
-  const tryActivate = (el: HTMLElement | null | undefined): boolean => {
-    if (!el) return false;
-    activate(el);
-    return !findModalContent();
-  };
-
-  if (tryActivate(wrapper)) return true;
-  if (tryActivate(closeBtn)) return true;
-
-  document.dispatchEvent(
-    new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
-  );
-
-  // React may unmount on the next frame; retry once if still open.
-  if (findModalContent()) {
-    requestAnimationFrame(() => {
-      if (!findModalContent()) return;
-      const again = findModalContent();
-      if (!again) return;
-      const w =
-        again.closest<HTMLElement>(MODAL_WRAPPER_SELECTOR) ?? again.parentElement;
-      if (tryActivate(w)) return;
-      const c =
-        again.querySelector<HTMLElement>(MODAL_CLOSE_SELECTOR) ??
-        w?.querySelector<HTMLElement>('div.cursor-pointer[class*="rounded-full"]');
-      if (tryActivate(c)) return;
-      document.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
-      );
-    });
-  }
-
+  if (!content || protectedEditor(content)) return false;
+  const control = content.closest<HTMLElement>(MODAL_WRAPPER_SELECTOR)
+    ?? content.querySelector<HTMLElement>(MODAL_CLOSE_SELECTOR);
+  if (!control) return false;
+  activate(control);
   return true;
 }

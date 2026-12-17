@@ -247,7 +247,7 @@ describe('modal DOM contract', () => {
     expect(findModalContent()).toBeNull();
   });
 
-  it('closeModalEditor falls through to the close control when the wrapper is inert', () => {
+  it('closeModalEditor does not issue a second dismissal while the wrapper is pending', () => {
     const { wrapper, closeBtn } = buildHeroUIModal();
     const events: string[] = [];
     // Ignore bubbled pointerdown from the close control child.
@@ -261,8 +261,8 @@ describe('modal DOM contract', () => {
     });
 
     expect(closeModalEditor()).toBe(true);
-    expect(events).toEqual(['wrapper', 'close']);
-    expect(findModalContent()).toBeNull();
+    expect(events).toEqual(['wrapper']);
+    expect(findModalContent()).not.toBeNull();
   });
 
   it('closeModalEditor falls back to the wrapper when the close control is missing', () => {

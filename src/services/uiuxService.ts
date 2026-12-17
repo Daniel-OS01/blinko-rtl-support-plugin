@@ -39,6 +39,17 @@ export class UIUXService {
   private static aiInterceptorInstalled = false;
 
   private settings: UIUXSettings;
+  private suspended = false;
+
+  setActive(active: boolean): void {
+    this.suspended = !active;
+    if (active) {
+      this.backButtonInitialized = !!history.state?.blinkoPlugin;
+      this.apply();
+    } else {
+      this.destroy();
+    }
+  }
   private singleTapCleanup: (() => void) | null = null;
   /** Guards against stacking editor-open polls from rapid clicks. */
   private pendingEditorOpen = false;
@@ -107,6 +118,7 @@ export class UIUXService {
   // ─── Apply all settings to the DOM ──────────────────────────────────
 
   apply(): void {
+    if (this.suspended) return;
     this.applyBodyClasses();
     this.applyCustomProperties();
     this.applyDynamicStyles();
@@ -128,6 +140,7 @@ export class UIUXService {
 
   private applyBodyClasses(): void {
     const s = this.settings;
+    this.toggle('blinko-extras-active', !!window.blinkoEnhancementsV1?.clients.extras);
     this.toggle('blinko-compact-datetime', s.compactDatetime);
     this.toggle('blinko-touch-targets', s.minTouchTargets);
     this.toggle('blinko-reduce-motion', s.reduceMotion);
@@ -381,7 +394,7 @@ export class UIUXService {
         }
         return null;
       };
-      const overlay = findVisibleOverlay();
+      const overlay = document.querySelector(DETAIL_OVERLAY_SELECTOR) ?? findVisibleOverlay();
 
       if (overlay) {
         // Re-push the sentinel BEFORE closing the overlay so that the next
@@ -397,6 +410,8 @@ export class UIUXService {
           return;
         }
 
+        if (overlay.querySelector('textarea, [contenteditable], #global-editor') ||
+            document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
         // Try to find and click a close button.
         const closeBtn = Array.from(
           overlay.querySelectorAll<HTMLElement>('button, [class*="close"], [aria-label], [data-dismiss]')
@@ -502,11 +517,20 @@ export class UIUXService {
       return null;
     };
 
+    let dismissing = false;
     const handler = (e: MouseEvent): void => {
+      if (dismissing || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      const target = e.target;
+      if (!(target instanceof Element) || target.closest(INTERACTIVE_SELECTOR)) return;
       const active = findActiveOverlay();
       if (!active) return;
-      if (!active.content.contains(e.target as Node)) {
-        active.close();
+      if (active.content.contains(target)) return;
+      const wrapper = active.content.closest('[data-slot="wrapper"]');
+      const detail = active.content.closest(DETAIL_OVERLAY_SELECTOR);
+      if ((detail && detail.contains(target) && target.contains(active.content)) || target === wrapper ||
+          (wrapper && target.parentElement === wrapper.parentElement && target.matches('[aria-hidden="true"]'))) {
+        dismissing = true;
+        try { active.close(); } finally { dismissing = false; }
       }
     };
 
@@ -653,7 +677,7 @@ export class UIUXService {
     const classes = [
       'blinko-compact-datetime', 'blinko-touch-targets', 'blinko-reduce-motion',
       'blinko-high-contrast', 'blinko-focus-indicators', 'blinko-compact-mode',
-      'blinko-toolbar-labels', 'blinko-custom-typography', 'blinko-custom-icons',
+      'blinko-extras-active', 'blinko-toolbar-labels', 'blinko-custom-typography', 'blinko-custom-icons',
       'blinko-custom-cards', 'blinko-back-closes-note', 'blinko-reduce-vspacing',
       'blinko-tap-outside-close-active',
     ];

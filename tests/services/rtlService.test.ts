@@ -33,6 +33,18 @@ describe('Blinko RTL Fixes Verification', () => {
       mock.restore();
   });
 
+  it('uses current textarea input instead of stale default text', () => {
+    const field = document.createElement('textarea');
+    field.textContent = 'Initial text';
+    field.value = 'שלום עולם';
+    document.body.appendChild(field);
+    service.processElement(field);
+    expect(field.dir).toBe('rtl');
+    field.value = 'Edited';
+    service.processElement(field);
+    expect(field.dir).toBe('ltr');
+  });
+
   it('should suppress action logging when enableActionLog is false', () => {
     // Enable logging first to verify default
     service.updateSettings({ enableActionLog: true, enabled: true });

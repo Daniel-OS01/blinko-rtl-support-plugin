@@ -9,6 +9,14 @@ The most advanced Right-to-Left (RTL) extension for the [Blinko](https://blinko.
 [![Version](https://img.shields.io/github/v/release/Daniel-OS01/blinko-rtl-support-plugin?label=Version)](https://github.com/Daniel-OS01/blinko-rtl-support-plugin/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
+## Using Blinko Extras
+
+[Blinko Extras](https://github.com/Daniel-OS01/blinko-extras) provides the UI, mobile layout, accessibility, navigation, Markdown and AI tools without direction detection. This build still provides them when installed alone. With both enabled, configure shared features in Extras. Disabling Extras restores this plugin's stored options. Older RTL builds lack this coordination. Upgrade before installing both.
+
+Extras copies existing layout and menu preferences on first use. API credentials and remote destinations stay separate. Outside clicks request a single native dismissal on recognized note backdrops. Save and close active editors in Blinko. The plugin skips busy notes and stacked dialogs.
+
+Direction detection now reads live textarea values and excludes Hebrew and Arabic vowel marks and punctuation from the letter count. Unloading the plugin preserves your enabled preference.
+
 <div align="center">
   <img width="335" alt="Hebrew Support" src="https://github.com/user-attachments/assets/3ea8530d-060c-48d1-844f-14c50f2612f7" /> 
   <img width="335" alt="Arabic Support" src="https://github.com/user-attachments/assets/6e7da3b0-37e8-44a4-9028-6055b583e15d" />

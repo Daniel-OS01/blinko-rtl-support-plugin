@@ -529,12 +529,15 @@ export class RTLService {
    * deciding the same characters twice under two different contexts.
    */
   private getDirectionalText(element: HTMLElement): string {
-    const asInput = element as HTMLInputElement;
+    if (element.tagName === 'TEXTAREA' || element.tagName === 'INPUT') {
+      const input = element as HTMLInputElement;
+      return input.value || input.placeholder || '';
+    }
     if (element.childElementCount > 0) {
       const own = this.ownText(element);
       if (own.trim()) return own;
     }
-    return element.textContent || asInput.value || asInput.placeholder || '';
+    return element.textContent || '';
   }
 
   public processElement = (element: HTMLElement) => {
@@ -772,10 +775,12 @@ export class RTLService {
     }, 500);
   }
 
-  public disable() {
+  public disable(persist = true) {
     this.isRTLEnabled = false;
-    this.settings.enabled = false;
-    this.storageManager.save(this.settings);
+    if (persist) {
+      this.settings.enabled = false;
+      this.storageManager.save(this.settings);
+    }
     this.removeCSS();
 
     // Disable Managers
