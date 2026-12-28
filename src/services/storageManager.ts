@@ -147,6 +147,19 @@ export class StorageManager {
             throw new Error('Invalid settings: targetSelectors must be an array');
         }
 
+        // disabledSelectors reaches the same selector-matching code; a
+        // present-but-non-array value must be rejected here, before
+        // updateSettings() merges and persists it.
+        if (data.disabledSelectors !== undefined && !Array.isArray(data.disabledSelectors)) {
+            throw new Error('Invalid settings: disabledSelectors must be an array');
+        }
+
+        // Drop non-string entries so selector matching only sees strings.
+        data.targetSelectors = data.targetSelectors.filter((s: any) => typeof s === 'string');
+        if (Array.isArray(data.disabledSelectors)) {
+            data.disabledSelectors = data.disabledSelectors.filter((s: any) => typeof s === 'string');
+        }
+
         // Basic Type Checks
         if (data.minRTLChars !== undefined && typeof data.minRTLChars !== 'number') {
              throw new Error('Invalid settings: minRTLChars must be a number');
