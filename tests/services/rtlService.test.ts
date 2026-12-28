@@ -143,6 +143,34 @@ describe('Blinko RTL Fixes Verification', () => {
     }
   });
 
+  it('survives syntactically valid but type-corrupt stored selector settings', () => {
+    // Invented data only: valid JSON, wrong field types.
+    localStorage.setItem('blinko-rtl-settings', JSON.stringify({
+      targetSelectors: 'not-an-array',
+      disabledSelectors: ['.foo', 7],
+      autoDetect: false,
+    }));
+
+    let initialized: RTLService | undefined;
+    expect(() => {
+      initialized = new RTLService(new RTLDetector());
+    }).not.toThrow();
+    // Corrupt fields fall back per-field; other user preferences are preserved.
+    expect(Array.isArray(initialized!.getSettings().targetSelectors)).toBe(true);
+    expect(initialized!.getSettings().disabledSelectors).toEqual(['.foo']);
+    expect(initialized!.getSettings().autoDetect).toBe(false);
+  });
+
+  it('survives a non-iterable stored disabledSelectors value', () => {
+    localStorage.setItem('blinko-rtl-settings', JSON.stringify({ disabledSelectors: 5 }));
+
+    let initialized: RTLService | undefined;
+    expect(() => {
+      initialized = new RTLService(new RTLDetector());
+    }).not.toThrow();
+    expect(initialized!.getSettings().disabledSelectors).toEqual([]);
+  });
+
   it('should use attr(data-rtl-debug) in DEFAULT_DYNAMIC_CSS', () => {
     expect(DEFAULT_DYNAMIC_CSS).toContain('content: attr(data-rtl-debug)');
     expect(DEFAULT_DYNAMIC_CSS).not.toContain('content: "RTL"');

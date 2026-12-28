@@ -152,6 +152,25 @@ export class RTLService {
         // Merge with default settings
         this.settings = { ...this.settings, ...loadedSettings };
 
+        // Stored settings are JSON and can be syntactically valid yet
+        // type-corrupt (e.g. disabledSelectors: 5). Selector usage assumes
+        // arrays of strings, so sanitize those fields before anything else
+        // reads them — falling back per-field, preserving other preferences.
+        if (!Array.isArray(this.settings.targetSelectors)) {
+            this.settings.targetSelectors = [...DEFAULT_TARGET_SELECTORS];
+        } else {
+            this.settings.targetSelectors = this.settings.targetSelectors.filter(
+                (s) => typeof s === 'string'
+            );
+        }
+        if (!Array.isArray(this.settings.disabledSelectors)) {
+            this.settings.disabledSelectors = [];
+        } else {
+            this.settings.disabledSelectors = this.settings.disabledSelectors.filter(
+                (s) => typeof s === 'string'
+            );
+        }
+
         // v1→v2 migration: stamp the schema version and persist.
         // User-stored preference values (minRTLChars, darkMode, etc.) are intentionally
         // preserved — the stored value is the user's choice, not a stale default to fix.
