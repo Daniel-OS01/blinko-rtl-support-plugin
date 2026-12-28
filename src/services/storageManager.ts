@@ -52,13 +52,27 @@ export class StorageManager {
         }
     }
 
+    /**
+     * Reads a key without letting a storage-access failure (e.g. blocked
+     * storage throwing a SecurityError) escape load(). Returns null so
+     * callers fall back to defaults and nothing is overwritten.
+     */
+    private safeGetItem(key: string): string | null {
+        try {
+            return localStorage.getItem(key);
+        } catch (e) {
+            console.error('Failed to read RTL settings:', e);
+            return null;
+        }
+    }
+
     public load(): Partial<RTLSettings> | null {
         const key = this.getStorageKey();
-        const saved = localStorage.getItem(key);
+        const saved = this.safeGetItem(key);
 
         // Fallback: If no user-specific settings, try global/legacy settings
         if (!saved && key !== this.STORAGE_KEY) {
-            const legacy = localStorage.getItem(this.STORAGE_KEY);
+            const legacy = this.safeGetItem(this.STORAGE_KEY);
             if (legacy) {
                 // Determine if we should migrate?
                 // For now, just return it so we don't lose config on upgrade
