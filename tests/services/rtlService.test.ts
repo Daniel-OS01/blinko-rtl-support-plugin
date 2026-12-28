@@ -118,6 +118,31 @@ describe('Blinko RTL Fixes Verification', () => {
     expect(p.getAttribute('data-debug-name')).toBe('p');
   });
 
+  it('initializes with defaults and writes nothing when localStorage.getItem throws', () => {
+    const realLocalStorage = (window as any).localStorage;
+    let setCalls = 0;
+    Object.defineProperty(window, 'localStorage', {
+      value: {
+        getItem: () => { throw new Error('SecurityError: storage blocked'); },
+        setItem: () => { setCalls++; },
+        removeItem: () => {},
+        clear: () => {},
+      },
+      configurable: true,
+    });
+    try {
+      let initialized: RTLService | undefined;
+      expect(() => {
+        initialized = new RTLService(new RTLDetector());
+      }).not.toThrow();
+      expect(initialized!.getSettings().autoDetect).toBe(true);
+      // A failed read must not overwrite stored settings with defaults.
+      expect(setCalls).toBe(0);
+    } finally {
+      Object.defineProperty(window, 'localStorage', { value: realLocalStorage, configurable: true });
+    }
+  });
+
   it('should use attr(data-rtl-debug) in DEFAULT_DYNAMIC_CSS', () => {
     expect(DEFAULT_DYNAMIC_CSS).toContain('content: attr(data-rtl-debug)');
     expect(DEFAULT_DYNAMIC_CSS).not.toContain('content: "RTL"');

@@ -88,6 +88,41 @@ describe("StorageManager", () => {
         expect(loaded!.autoDetect).toBe(false);
     });
 
+    describe("load storage-access failure", () => {
+        const realLocalStorage = (window as any).localStorage;
+
+        afterEach(() => {
+            Object.defineProperty(window, 'localStorage', { value: realLocalStorage, configurable: true });
+        });
+
+        function installFakeStorage(getItem: (key: string) => string | null) {
+            Object.defineProperty(window, 'localStorage', {
+                value: { getItem, setItem: () => {}, removeItem: () => {}, clear: () => {} },
+                configurable: true,
+            });
+        }
+
+        it("returns null instead of throwing when getItem throws for every key", () => {
+            installFakeStorage(() => {
+                throw new Error("SecurityError: storage blocked");
+            });
+            expect(() => manager.load()).not.toThrow();
+            expect(manager.load()).toBeNull();
+        });
+
+        it("falls back to legacy settings when the user-specific getItem throws", () => {
+            const legacySettings = { ...mockSettings, autoDetect: false };
+            (window as any).Blinko = { user: { id: 'user123' } };
+            installFakeStorage((key: string) => {
+                if (key === 'blinko-rtl-settings-user123') {
+                    throw new Error("SecurityError: storage blocked");
+                }
+                return key === 'blinko-rtl-settings' ? JSON.stringify(legacySettings) : null;
+            });
+            expect(manager.load()).toEqual(legacySettings);
+        });
+    });
+
     describe("import", () => {
         let importManager;
         beforeEach(() => {
