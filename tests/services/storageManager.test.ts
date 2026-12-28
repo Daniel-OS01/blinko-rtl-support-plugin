@@ -157,6 +157,18 @@ describe("StorageManager", () => {
             expect(() => importManager.import(JSON.stringify(invalidData))).toThrow("Invalid settings: minRTLChars must be a number");
         });
 
+        it("should throw 'Invalid settings: disabledSelectors must be an array' if present but not an array", () => {
+            const invalidData = { data: { targetSelectors: [], disabledSelectors: 5 } };
+            expect(() => importManager.import(JSON.stringify(invalidData))).toThrow("Invalid settings: disabledSelectors must be an array");
+        });
+
+        it("should drop non-string entries from selector arrays on import", () => {
+            const data = { data: { targetSelectors: [".a", 7, null], disabledSelectors: [".b", {}] } };
+            const result = importManager.import(JSON.stringify(data));
+            expect(result.targetSelectors).toEqual([".a"]);
+            expect(result.disabledSelectors).toEqual([".b"]);
+        });
+
         it("should sanitize dynamicCSS if not a string", () => {
             const dataWithInvalidCSS = { data: { targetSelectors: [], dynamicCSS: 123 } };
             const result = importManager.import(JSON.stringify(dataWithInvalidCSS));
