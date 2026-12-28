@@ -169,4 +169,21 @@ describe('prompt building treats note content as literal text', () => {
   it('handles ordinary content unchanged', () => {
     expect(service.buildPrompt({ content: 'שלום עולם' } as any)).toBe('<<שלום עולם>> tags:');
   });
+
+  it('survives type-corrupt stored string settings', () => {
+    // Invented data only: valid JSON, wrong field types.
+    localStorage.setItem('blinko-ai-post-settings', JSON.stringify({
+      customPrompt: 5,
+      blinkoApiUrl: 5,
+      blinkoApiToken: 7,
+      enabled: false,
+    }));
+    const corrupt = new AIPostService();
+    expect(typeof corrupt.getSettings().customPrompt).toBe('string');
+    expect(corrupt.getSettings().blinkoApiUrl).toBe('');
+    expect(corrupt.getSettings().blinkoApiToken).toBe('');
+    // Other stored preferences are preserved.
+    expect(corrupt.getSettings().enabled).toBe(false);
+    expect(() => corrupt.buildPrompt({ content: 'hi' } as any)).not.toThrow();
+  });
 });
