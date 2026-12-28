@@ -315,7 +315,20 @@ export class AIPostService {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        return { ...DEFAULT_AI_POST_SETTINGS, ...JSON.parse(raw) };
+        const merged = { ...DEFAULT_AI_POST_SETTINGS, ...JSON.parse(raw) };
+        // Stored JSON can be syntactically valid yet type-corrupt (e.g.
+        // customPrompt: 5). Prompt building and API URL resolution assume
+        // strings, so fall back per-field and preserve other preferences.
+        if (typeof merged.customPrompt !== 'string') {
+          merged.customPrompt = DEFAULT_AI_POST_SETTINGS.customPrompt;
+        }
+        if (typeof merged.blinkoApiUrl !== 'string') {
+          merged.blinkoApiUrl = DEFAULT_AI_POST_SETTINGS.blinkoApiUrl;
+        }
+        if (typeof merged.blinkoApiToken !== 'string') {
+          merged.blinkoApiToken = DEFAULT_AI_POST_SETTINGS.blinkoApiToken;
+        }
+        return merged;
       }
     } catch {
       // ignore parse errors
